@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Trang thông tin và đăng ký sự kiện Đoàn Thanh niên Đại học Duy Tân">
-  <title>Sự Kiện Đoàn DTU</title>
+  <meta name="description" content="Cổng thông tin Đoàn Thanh niên Đại học Duy Tân - tin tức, hoạt động và sự kiện mới nhất">
+  <title>Cổng Thông Tin - Đoàn DTU</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -22,29 +22,45 @@
 
     <div class="search-wrap">
       <span class="search-icon">🔍</span>
-      <input type="search" id="search-input" placeholder="Tìm kiếm sự kiện..." autocomplete="off">
+      <input type="search" id="search-input" placeholder="Tìm kiếm tin tức, sự kiện..." autocomplete="off">
     </div>
+
+    <a class="login-btn" id="login-btn" href="#" target="_blank" rel="noopener">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 12c2.67 0 8 1.34 8 4v2H4v-2c0-2.66 5.33-4 8-4zm0-2a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/>
+      </svg>
+      <span class="login-text">Đăng nhập</span>
+    </a>
   </div>
+
+  <nav class="category-nav">
+    <div class="category-nav-inner" id="category-nav">
+      <button class="cat-link active" data-type="" onclick="ListPage.setType('', this)">Trang chủ</button>
+      <button class="cat-link" data-type="tinh_nguyen" onclick="ListPage.setType('tinh_nguyen', this)">🤝 Tình nguyện</button>
+      <button class="cat-link" data-type="hoc_thuat" onclick="ListPage.setType('hoc_thuat', this)">📚 Học thuật</button>
+      <button class="cat-link" data-type="van_hoa" onclick="ListPage.setType('van_hoa', this)">🎭 Văn hóa</button>
+      <button class="cat-link" data-type="the_thao" onclick="ListPage.setType('the_thao', this)">⚽ Thể thao</button>
+      <button class="cat-link" data-type="khac" onclick="ListPage.setType('khac', this)">🌟 Khác</button>
+    </div>
+  </nav>
 </header>
 
 <!-- ── LIST PAGE ──────────────────────────────────── -->
 <div class="page" id="list-page">
 
-  <div class="filter-bar">
-    <div class="filter-group" id="status-filters">
-      <button class="pill active" onclick="ListPage.setStatus('', this)">Tất cả</button>
-      <button class="pill"        onclick="ListPage.setStatus('sap_dien_ra', this)">Sắp diễn ra</button>
-      <button class="pill"        onclick="ListPage.setStatus('dang_dien_ra', this)">Đang diễn ra</button>
-    </div>
+  <!-- Hero: sự kiện nổi bật -->
+  <div id="hero-section"></div>
 
-    <select class="filter-select" id="type-filter">
-      <option value="">Tất cả loại</option>
-      <option value="tinh_nguyen">Tình nguyện</option>
-      <option value="hoc_thuat">Học thuật</option>
-      <option value="van_hoa">Văn hóa</option>
-      <option value="the_thao">Thể thao</option>
-      <option value="khac">Khác</option>
-    </select>
+  <!-- Section header + filters -->
+  <div class="section-bar">
+    <h2 class="section-title" id="section-title">Tin tức &amp; sự kiện mới nhất</h2>
+    <div class="filter-bar">
+      <div class="filter-group" id="status-filters">
+        <button class="pill active" onclick="ListPage.setStatus('', this)">Tất cả</button>
+        <button class="pill"        onclick="ListPage.setStatus('sap_dien_ra', this)">Sắp diễn ra</button>
+        <button class="pill"        onclick="ListPage.setStatus('dang_dien_ra', this)">Đang diễn ra</button>
+      </div>
+    </div>
   </div>
 
   <p class="results-info" id="results-info"></p>
@@ -71,18 +87,44 @@
 
 <!-- ── FOOTER ─────────────────────────────────────── -->
 <footer>
-  <p>© 2026 <strong>Đoàn Thanh niên Đại học Duy Tân</strong> · Đà Nẵng</p>
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <span class="footer-logo">🎓</span>
+      <div>
+        <div class="footer-name">Đoàn Thanh niên Đại học Duy Tân</div>
+        <div class="footer-sub">Cổng thông tin sự kiện chính thức</div>
+      </div>
+    </div>
+    <div class="footer-links">
+      <a href="#" onclick="showList(); return false;">Trang chủ</a>
+      <a href="#" id="footer-login">Đăng nhập hệ thống</a>
+    </div>
+  </div>
+  <div class="footer-copy">© 2026 Đoàn Thanh niên Đại học Duy Tân · Đà Nẵng</div>
 </footer>
 
 <!-- ── TOAST ──────────────────────────────────────── -->
 <div class="toast" id="toast"></div>
 
+<!-- ── REGISTER MODAL ─────────────────────────────── -->
+<div class="modal-overlay" id="register-modal" hidden onclick="if(event.target===this) RegisterModal.close()">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <button class="modal-close" onclick="RegisterModal.close()" aria-label="Đóng">✕</button>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
 <!-- ── SCRIPTS ────────────────────────────────────── -->
 <script src="js/config.js"></script>
 <script src="js/utils.js"></script>
+<script src="js/modal.js"></script>
 <script src="js/list.js"></script>
 <script src="js/detail.js"></script>
 <script>
+  const _loginUrl = (window.APP_CONFIG && window.APP_CONFIG.doanUiUrl) || 'http://localhost:5173';
+  document.getElementById('login-btn').href    = _loginUrl;
+  document.getElementById('footer-login').href = _loginUrl;
+
   function showList() {
     document.getElementById('list-page').classList.remove('page-hidden');
     document.getElementById('detail-page').classList.add('page-hidden');

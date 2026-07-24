@@ -1,4 +1,4 @@
-const API = () => (window.APP_CONFIG?.apiUrl || 'http://localhost:3000') + '/api/public';
+const API = () => (window.APP_CONFIG?.apiUrl ?? 'http://localhost:3000') + '/api/public';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

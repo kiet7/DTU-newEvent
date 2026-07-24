@@ -1,0 +1,12 @@
+{
+  "name": "dtu-new-event",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "vite --port 5174 --open",
+    "preview": "vite preview --port 5174"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5"
+  }
+}

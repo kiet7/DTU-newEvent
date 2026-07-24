@@ -1,11 +1,11 @@
 /* Event detail page logic */
 (function () {
-  const { API, esc, fmtDateTime, fmtDate, TYPE_LABEL, TYPE_ICON, TYPE_COLOR, STATUS_LABEL, canRegister, showToast } = Utils;
+  const { API, esc, fmtDateTime, fmtDate, TYPE_LABEL, TYPE_ICON, TYPE_COLOR, STATUS_LABEL, canRegister } = Utils;
 
   let currentEvent = null;
 
   // ── Load event ────────────────────────────────────
-  async function load(id, scrollToForm = false) {
+  async function load(id) {
     showView('detail');
     document.getElementById('detail-content').innerHTML = `
       <div class="state-box" style="padding:60px">
@@ -22,11 +22,6 @@
       renderDetail(currentEvent);
       renderSidebar(currentEvent);
       window.scrollTo({ top: 0, behavior: 'instant' });
-      if (scrollToForm) {
-        setTimeout(() => {
-          document.getElementById('sidebar')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, 200);
-      }
     } catch (err) {
       document.getElementById('detail-content').innerHTML = `
         <div class="state-box">
@@ -67,10 +62,13 @@
         </div>
       </div>` : `<p style="font-size:13px;color:var(--muted);margin-bottom:20px">👥 ${countLabel}</p>`;
 
-    const descBlock = (ev.noi_dung || ev.mo_ta) ? `
+    // noi_dung is rich HTML from the admin's WYSIWYG editor — render as markup.
+    // mo_ta is plain text and must stay escaped.
+    const contentHtml = ev.noi_dung ? ev.noi_dung : (ev.mo_ta ? `<p>${esc(ev.mo_ta)}</p>` : '');
+    const descBlock = contentHtml ? `
       <div class="detail-desc">
         <h3>Mô tả sự kiện</h3>
-        <p>${esc(ev.noi_dung || ev.mo_ta)}</p>
+        <div class="detail-desc-body">${contentHtml}</div>
       </div>` : '';
 
     const hanDKRow = ev.han_dang_ky ? `
@@ -172,96 +170,13 @@
     sidebar.innerHTML = `
       <div class="reg-card">
         <h2>📝 Đăng ký tham dự</h2>
-        <div class="alert alert-success" id="reg-success">
-          ✅ Đăng ký thành công! Cán bộ sẽ xét duyệt và gửi xác nhận qua email của bạn.
-        </div>
-        <div class="alert alert-error" id="reg-error"></div>
-
-        <form id="reg-form" onsubmit="DetailPage.submit(event)">
-          <div class="form-group">
-            <label>Mã số sinh viên <span class="req">*</span></label>
-            <input class="form-control" name="ma_sv" placeholder="Ví dụ: 27211234567" required maxlength="20" autocomplete="off">
-          </div>
-          <div class="form-group">
-            <label>Họ và tên đầy đủ <span class="req">*</span></label>
-            <input class="form-control" name="ho_ten" placeholder="Nguyễn Văn A" required maxlength="100">
-          </div>
-          <div class="form-group">
-            <label>Giới tính</label>
-            <select class="form-control" name="gioi_tinh">
-              <option value="">-- Chọn --</option>
-              <option>Nam</option>
-              <option>Nữ</option>
-              <option>Khác</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Số điện thoại</label>
-            <input class="form-control" name="dien_thoai" placeholder="0901234567" type="tel" maxlength="15">
-          </div>
-          <div class="form-group">
-            <label>Email</label>
-            <input class="form-control" name="email" placeholder="email@dtu.edu.vn" type="email">
-          </div>
-          <div class="form-group">
-            <label>Lớp</label>
-            <input class="form-control" name="lop" placeholder="K27TNM1" maxlength="30">
-          </div>
-          <div class="form-group">
-            <label>Khoa / Viện</label>
-            <input class="form-control" name="khoa" placeholder="Khoa Công nghệ Thông tin" maxlength="100">
-          </div>
-          <button class="btn-accent" type="submit" id="reg-submit">Đăng Ký Ngay</button>
-        </form>
+        <p class="reg-hint">Điền thông tin nhanh để giữ chỗ. Cán bộ Đoàn sẽ xét duyệt và gửi xác nhận qua email.</p>
+        <button class="btn-accent" id="open-reg-btn">Đăng Ký Ngay</button>
       </div>`;
-  }
 
-  // ── Submit registration ───────────────────────────
-  async function submit(e) {
-    e.preventDefault();
-    if (!currentEvent) return;
-
-    const form      = e.target;
-    const btn       = document.getElementById('reg-submit');
-    const successEl = document.getElementById('reg-success');
-    const errorEl   = document.getElementById('reg-error');
-
-    successEl.classList.remove('show');
-    errorEl.classList.remove('show');
-
-    const body = {};
-    new FormData(form).forEach((v, k) => { if (v) body[k] = v; });
-
-    btn.disabled    = true;
-    btn.textContent = 'Đang gửi...';
-
-    try {
-      const res  = await fetch(`${API()}/su-kien/${currentEvent.id}/dang-ky`, {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify(body),
-      });
-      const data = await res.json();
-
-      if (data.success) {
-        successEl.classList.add('show');
-        form.reset();
-        showToast('Đăng ký thành công!', 'success');
-        btn.textContent = '✅ Đã đăng ký';
-        setTimeout(() => load(currentEvent.id), 1800);
-      } else {
-        errorEl.textContent = '❌ ' + (data.error || 'Đăng ký thất bại');
-        errorEl.classList.add('show');
-        btn.disabled    = false;
-        btn.textContent = 'Đăng Ký Ngay';
-        showToast(data.error || 'Đăng ký thất bại', 'error');
-      }
-    } catch {
-      errorEl.textContent = '❌ Lỗi kết nối. Vui lòng thử lại.';
-      errorEl.classList.add('show');
-      btn.disabled    = false;
-      btn.textContent = 'Đăng Ký Ngay';
-    }
+    document.getElementById('open-reg-btn').addEventListener('click', () => {
+      RegisterModal.open(ev, () => load(ev.id));
+    });
   }
 
   // ── Show/hide views ───────────────────────────────
@@ -270,5 +185,5 @@
     document.getElementById('detail-page').classList.toggle('page-hidden', view !== 'detail');
   }
 
-  window.DetailPage = { load, submit };
+  window.DetailPage = { load };
 })();
