@@ -1,106 +1,118 @@
-/* Event list page logic */
+/* Trang chủ: sự kiện nổi bật (hero), bộ lọc, lưới thẻ sự kiện, phân trang */
 (function () {
-  const { API, esc, fmtDateTime, TYPE_LABEL, TYPE_ICON, TYPE_COLOR, STATUS_LABEL, canRegister } = Utils;
+  const {
+    esc, fmtRange, daysLeft, pad, TYPE_LABEL, ICO,
+    statusBadge, typeChip, progressHtml, fillRatio, coverHtml, countdownHtml, tickCountdowns,
+    canRegister, getJSON, isRegistered, REGISTERED_LABEL,
+  } = Utils;
 
-  let state = { page: 1, limit: 12, status: '', type: '', search: '', total: 0 };
-  let debounceTimer;
+  const state = { page: 1, limit: 12, status: '', type: '', search: '', total: 0 };
+  let reqSeq = 0;
 
   // ── Init ─────────────────────────────────────────
-  async function init() {
-    document.getElementById('search-input').addEventListener('input', function () {
-      clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => {
-        state.search = this.value.trim();
-        state.page = 1;
-        load();
-      }, 380);
+  function init() {
+    document.getElementById('status-filters').addEventListener('click', e => {
+      const b = e.target.closest('.pill');
+      if (!b) return;
+      document.querySelectorAll('#status-filters .pill').forEach(x => x.classList.toggle('active', x === b));
+      state.status = b.dataset.status;
+      state.page = 1;
+      load();
     });
+
+    document.getElementById('events-container').addEventListener('click', onCardClick);
+    document.getElementById('events-container').addEventListener('keydown', e => {
+      if (e.key === 'Enter' && e.target.classList.contains('ev')) openDetail(e.target.dataset.id);
+    });
+
+    const hero = document.getElementById('hero-section');
+    hero.addEventListener('click', e => {
+      const r = e.target.closest('[data-hero-reg]');
+      if (r) { RegisterModal.open(r.dataset.heroReg); return; }
+      const card = e.target.closest('.feat[data-id]');
+      if (card) openDetail(card.dataset.id);
+    });
+    hero.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && e.target.matches('.feat[data-id]')) openDetail(e.target.dataset.id);
+    });
+
+    // Đăng ký thành công ở bất kỳ đâu (card, hero, trang chi tiết) → vẽ lại nút + số lượng
+    window.addEventListener('ev-registered', () => { loadHero(); load(); });
 
     loadHero();
     load();
   }
 
-  // ── Hero: load featured event ─────────────────────
-  async function loadHero() {
-    const heroEl = document.getElementById('hero-section');
-    if (!heroEl) return;
+  function scrollToEvents() {
+    document.getElementById('su-kien').scrollIntoView({ behavior: 'smooth' });
+  }
 
+  function openDetail(id) { location.hash = `#/su-kien/${encodeURIComponent(id)}`; }
+
+  function onCardClick(e) {
+    const reg = e.target.closest('[data-reg]');
+    if (reg) {
+      e.stopPropagation();
+      RegisterModal.open(reg.dataset.reg);
+      return;
+    }
+    const card = e.target.closest('.ev');
+    if (card) openDetail(card.dataset.id);
+  }
+
+  // ── Hero: sự kiện nổi bật ─────────────────────────
+  async function loadHero() {
+    const el = document.getElementById('hero-section');
     try {
-      // Try active event first, then upcoming
       for (const status of ['dang_dien_ra', 'sap_dien_ra', '']) {
-        const q = new URLSearchParams({ page: 1, limit: 1 });
+        // Đang/sắp diễn ra: lấy sự kiện gần nhất (asc); fallback: sự kiện mới nhất (desc)
+        const q = new URLSearchParams({ page: 1, limit: 1, sort: status ? 'asc' : 'desc' });
         if (status) q.set('trang_thai', status);
-        const res  = await fetch(`${API()}/su-kien?${q}`);
-        const data = await res.json();
-        if (data.success && data.data && data.data.length) {
-          heroEl.innerHTML = heroHtml(data.data[0]);
+        const data = await getJSON(`/su-kien?${q}`);
+        if (data.data?.length) {
+          el.innerHTML = heroHtml(data.data[0]);
+          tickCountdowns();
           return;
         }
       }
+      el.innerHTML = heroEmpty();
     } catch {
-      // Hero is not critical — fail silently
+      el.innerHTML = heroEmpty();
     }
   }
 
-  // ── Hero HTML ─────────────────────────────────────
+  function heroEmpty() {
+    return `<div class="feat on-dark" style="cursor:default"><div class="feat-empty"><b>Sắp có sự kiện mới</b>Theo dõi trang để không bỏ lỡ hoạt động tiếp theo.</div></div>`;
+  }
+
   function heroHtml(ev) {
-    const color    = TYPE_COLOR[ev.loai_su_kien] || '#6B7280';
-    const icon     = TYPE_ICON[ev.loai_su_kien]  || '📅';
-    const isActive = ev.trang_thai === 'dang_dien_ra';
-
-    const imgHtml = ev.banner_url
-      ? `<img src="${esc(ev.banner_url)}" alt="${esc(ev.ten)}"
-              onerror="this.closest('.hero-img-wrap').innerHTML='<span class=hero-emoji>${icon}</span>'">`
-      : `<span class="hero-emoji">${icon}</span>`;
-
-    const diaDiem = ev.dia_diem
-      ? `<div class="meta-row"><span class="meta-icon">📍</span><span class="meta-text">${esc(ev.dia_diem)}</span></div>`
-      : '';
-    const donVi = ev.don_vi_ten
-      ? `<div class="meta-row"><span class="meta-icon">🏢</span><span class="meta-text">${esc(ev.don_vi_ten)}</span></div>`
-      : '';
-
-    const descHtml = (ev.mo_ta || ev.noi_dung)
-      ? `<p class="hero-desc">${esc((ev.mo_ta || ev.noi_dung).substring(0, 160))}${(ev.mo_ta || ev.noi_dung).length > 160 ? '…' : ''}</p>`
-      : '';
-
+    const id = esc(String(ev.id));
+    const action = isRegistered(ev)
+      ? `<span class="btn btn-done btn-sm">${ICO.check} ${REGISTERED_LABEL}</span>`
+      : canRegister(ev)
+      ? `<button class="btn btn-lime btn-sm" data-hero-reg="${id}">Đăng ký</button>`
+      : `<button class="btn btn-ghost btn-sm">Xem chi tiết</button>`;
     return `
-      <div class="hero-wrap">
-        <div class="hero-eyebrow">
-          <span class="hero-dot ${isActive ? 'live' : ''}"></span>
-          ${isActive ? 'Đang diễn ra' : 'Sự kiện nổi bật'}
-        </div>
-        <div class="hero-card" onclick="ListPage.open('${esc(String(ev.id))}')">
-          <div class="hero-content">
-            <div class="hero-tags">
-              <span class="badge" style="background:${color}22;color:${color}">${esc(TYPE_LABEL[ev.loai_su_kien] || ev.loai_su_kien)}</span>
-              <span class="badge badge-${esc(ev.trang_thai)}">${esc(STATUS_LABEL[ev.trang_thai] || ev.trang_thai)}</span>
-            </div>
-            <h2 class="hero-title">${esc(ev.ten)}</h2>
-            <div class="hero-meta">
-              <div class="meta-row">
-                <span class="meta-icon">📅</span>
-                <span class="meta-text">${fmtDateTime(ev.bat_dau)}</span>
-              </div>
-              ${diaDiem}
-              ${donVi}
-            </div>
-            ${descHtml}
-            <button class="hero-cta">Xem chi tiết →</button>
+      <div class="feat on-dark" data-id="${id}" role="link" tabindex="0" aria-label="${esc(ev.ten)}">
+        <div class="feat-img">${coverHtml(ev)}<span class="feat-tag">★ NỔI BẬT</span></div>
+        <div class="feat-body">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">${statusBadge(ev.trang_thai)}${ev.diem_rl ? `<span class="badge badge-drl">+${esc(String(ev.diem_rl))} điểm RL</span>` : ''}</div>
+          <h3>${esc(ev.ten)}</h3>
+          <div class="meta">
+            <div>${ICO.clock}<span>${esc(fmtRange(ev.bat_dau, ev.ket_thuc))}</span></div>
+            ${ev.dia_diem ? `<div>${ICO.pin}<span>${esc(ev.dia_diem)}</span></div>` : ''}
           </div>
-          <div class="hero-img-wrap">${imgHtml}</div>
+          ${countdownHtml(ev.bat_dau, ev.ket_thuc) || '<div style="height:18px"></div>'}
+          <div class="feat-foot">${progressHtml(ev)}${action}</div>
         </div>
       </div>`;
   }
 
   // ── Load events list ──────────────────────────────
   async function load() {
+    const seq = ++reqSeq;
     const container = document.getElementById('events-container');
-    container.innerHTML = `
-      <div class="state-box">
-        <div class="spinner"></div>
-        <p>Đang tải sự kiện...</p>
-      </div>`;
+    container.innerHTML = Array.from({ length: 3 }, () => `<div class="skeleton" style="height:430px"></div>`).join('');
 
     const q = new URLSearchParams({ page: state.page, limit: state.limit });
     if (state.status) q.set('trang_thai', state.status);
@@ -108,26 +120,28 @@
     if (state.search) q.set('search', state.search);
 
     try {
-      const res  = await fetch(`${API()}/su-kien?${q}`);
-      const data = await res.json();
-      if (!data.success) throw new Error(data.error);
+      const data = await getJSON(`/su-kien?${q}`);
+      if (seq !== reqSeq) return; // bỏ kết quả của request cũ
       state.total = data.meta.total;
       render(data.data, data.meta);
     } catch {
+      if (seq !== reqSeq) return;
       container.innerHTML = `
         <div class="state-box">
           <div class="state-icon">⚠️</div>
           <p>Không thể kết nối đến server. Vui lòng thử lại.</p>
+          <button class="btn btn-outline btn-sm" style="margin-top:14px" onclick="ListPage.load()">Thử lại</button>
         </div>`;
+      document.getElementById('pagination').innerHTML = '';
     }
   }
 
-  // ── Render list ───────────────────────────────────
   function render(events, meta) {
     const container = document.getElementById('events-container');
     const info = document.getElementById('results-info');
-
-    info.textContent = meta.total ? `Tìm thấy ${meta.total} sự kiện` : '';
+    info.textContent = state.search
+      ? `Tìm thấy ${meta.total} sự kiện cho “${state.search}”`
+      : (meta.total ? `${meta.total} sự kiện` : '');
 
     if (!events.length) {
       container.innerHTML = `
@@ -138,53 +152,56 @@
       document.getElementById('pagination').innerHTML = '';
       return;
     }
-
-    container.innerHTML = `<div class="events-grid">${events.map(cardHtml).join('')}</div>`;
+    container.innerHTML = events.map(cardHtml).join('');
     renderPagination(meta);
   }
 
   function cardHtml(ev) {
-    const color = TYPE_COLOR[ev.loai_su_kien] || '#6B7280';
-    const icon  = TYPE_ICON[ev.loai_su_kien]  || '📅';
-    const okReg = canRegister(ev);
+    const id = esc(String(ev.id));
+    const ratio = fillRatio(ev);
+    const full = ratio >= 1;
+    const live = ev.trang_thai === 'dang_dien_ra';
+    const hot = !full && (live || ratio >= 0.8);
+    const d = new Date(ev.bat_dau);
 
-    const thumb = ev.banner_url
-      ? `<div class="card-thumb" style="padding:0"><img src="${esc(ev.banner_url)}" alt="" loading="lazy"
-              onerror="this.closest('.card-thumb').innerHTML='${icon}'"></div>`
-      : `<div class="card-thumb">${icon}</div>`;
+    let left;
+    if (live) left = `<span class="left-days urgent"><b>Đang diễn ra</b></span>`;
+    else if (ev.trang_thai === 'sap_dien_ra') {
+      const n = daysLeft(ev.bat_dau);
+      left = n <= 1
+        ? `<span class="left-days urgent"><b>${new Date(ev.bat_dau).toDateString() === new Date().toDateString() ? 'Hôm nay' : 'Ngày mai'}</b></span>`
+        : `<span class="left-days ${n <= 3 ? 'urgent' : ''}">Còn <b>${n}</b> ngày</span>`;
+    } else left = `<span class="left-days">${esc(Utils.STATUS_LABEL[ev.trang_thai] || '')}</span>`;
 
-    const diaDiem = ev.dia_diem
-      ? `<div class="meta-row"><span class="meta-icon">📍</span><span class="meta-text">${esc(ev.dia_diem)}</span></div>`
-      : '';
-    const donVi = ev.don_vi_ten
-      ? `<div class="meta-row"><span class="meta-icon">🏢</span><span class="meta-text">${esc(ev.don_vi_ten)}</span></div>`
-      : '';
+    const action = isRegistered(ev)
+      ? `<span class="btn btn-done btn-sm">${ICO.check} ${REGISTERED_LABEL}</span>`
+      : canRegister(ev)
+      ? `<button class="btn btn-lime btn-sm" data-reg="${id}">Đăng ký</button>`
+      : `<button class="btn btn-muted btn-sm">Chi tiết ${ICO.arrow}</button>`;
 
     return `
-      <div class="event-card" onclick="ListPage.open('${esc(String(ev.id))}')">
-        ${thumb}
-        <div class="card-body">
-          <div class="card-badges">
-            <span class="badge" style="background:${color}22;color:${color}">${esc(TYPE_LABEL[ev.loai_su_kien] || ev.loai_su_kien)}</span>
-            <span class="badge badge-${esc(ev.trang_thai)}">${esc(STATUS_LABEL[ev.trang_thai] || ev.trang_thai)}</span>
+      <article class="ev" data-id="${id}" role="link" tabindex="0" aria-label="${esc(ev.ten)}">
+        <div class="ev-img">
+          ${coverHtml(ev)}
+          <div class="date-tile"><b>${pad(d.getDate())}</b><span>Th ${d.getMonth() + 1}</span></div>
+          <div class="flags">
+            ${hot ? '<span class="flag flag-hot">🔥 HOT</span>' : ''}
+            ${full ? '<span class="flag flag-full">Hết chỗ</span>' : ratio >= 0.9 ? '<span class="flag flag-full">Sắp hết chỗ</span>' : ''}
           </div>
-          <h3 class="card-title">${esc(ev.ten)}</h3>
-          <div class="card-meta">
-            <div class="meta-row">
-              <span class="meta-icon">📅</span>
-              <span class="meta-text">${fmtDateTime(ev.bat_dau)}</span>
-            </div>
-            ${diaDiem}
-            ${donVi}
-          </div>
-          <div class="card-footer">
-            <span class="points-chip">⭐ ${esc(String(ev.diem_rl))} điểm RL</span>
-            ${okReg
-              ? `<button class="btn-primary" onclick="event.stopPropagation(); RegisterModal.open('${esc(String(ev.id))}')">Đăng ký →</button>`
-              : `<button class="btn-primary" onclick="event.stopPropagation(); ListPage.open('${esc(String(ev.id))}')">Xem chi tiết</button>`}
-          </div>
+          ${ev.diem_rl ? `<span class="drl">+${esc(String(ev.diem_rl))} điểm RL</span>` : ''}
         </div>
-      </div>`;
+        <div class="ev-body">
+          <div class="ev-tags">${typeChip(ev.loai_su_kien)}${statusBadge(ev.trang_thai)}</div>
+          <h3>${esc(ev.ten)}</h3>
+          <div class="meta">
+            <div>${ICO.clock}<span>${esc(fmtRange(ev.bat_dau, ev.ket_thuc))}</span></div>
+            ${ev.dia_diem ? `<div>${ICO.pin}<span>${esc(ev.dia_diem)}</span></div>` : ''}
+            ${ev.don_vi_ten ? `<div>${ICO.org}<span>${esc(ev.don_vi_ten)}</span></div>` : ''}
+          </div>
+          ${progressHtml(ev)}
+          <div class="ev-foot">${left}${action}</div>
+        </div>
+      </article>`;
   }
 
   // ── Pagination ────────────────────────────────────
@@ -193,16 +210,15 @@
     const pag = document.getElementById('pagination');
     if (totalPages <= 1) { pag.innerHTML = ''; return; }
 
-    let html = '';
-    html += `<button class="page-btn" onclick="ListPage.goPage(${state.page - 1})" ${state.page === 1 ? 'disabled' : ''}>◀</button>`;
+    let html = `<button class="page-btn" onclick="ListPage.goPage(${state.page - 1})" ${state.page === 1 ? 'disabled' : ''} aria-label="Trang trước">‹</button>`;
     for (let i = 1; i <= totalPages; i++) {
       if (i === 1 || i === totalPages || Math.abs(i - state.page) <= 1) {
         html += `<button class="page-btn ${i === state.page ? 'active' : ''}" onclick="ListPage.goPage(${i})">${i}</button>`;
       } else if (Math.abs(i - state.page) === 2) {
-        html += `<span style="align-self:center;color:var(--muted);padding:0 4px">…</span>`;
+        html += `<span class="page-gap">…</span>`;
       }
     }
-    html += `<button class="page-btn" onclick="ListPage.goPage(${state.page + 1})" ${state.page === totalPages ? 'disabled' : ''}>▶</button>`;
+    html += `<button class="page-btn" onclick="ListPage.goPage(${state.page + 1})" ${state.page === totalPages ? 'disabled' : ''} aria-label="Trang sau">›</button>`;
     pag.innerHTML = html;
   }
 
@@ -210,29 +226,19 @@
   window.ListPage = {
     init,
     load,
-    setStatus(s, btn) {
-      state.status = s;
-      state.page   = 1;
-      document.querySelectorAll('#status-filters .pill').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      load();
-    },
-    setType(t, btn) {
+    setType(t) {
       state.type = t;
       state.page = 1;
-      document.querySelectorAll('#category-nav .cat-link').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      document.getElementById('section-title').textContent =
-        t ? (TYPE_LABEL[t] || t) : 'Tin tức & sự kiện mới nhất';
+      document.getElementById('section-title').textContent = t ? (TYPE_LABEL[t] || t) : 'Hoạt động mới nhất';
+      App.go('/');
       load();
+      if (t) scrollToEvents();
     },
     goPage(p) {
       state.page = p;
       load();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollToEvents();
     },
-    open(id) {
-      DetailPage.load(id);
-    },
+    open: openDetail,
   };
 })();

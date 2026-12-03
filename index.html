@@ -3,108 +3,192 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Cổng thông tin Đoàn Thanh niên Đại học Duy Tân - tin tức, hoạt động và sự kiện mới nhất">
-  <title>Cổng Thông Tin - Đoàn DTU</title>
+  <meta name="description" content="Cổng sự kiện Đoàn Thanh niên – Hội Sinh viên Đại học Duy Tân: hoạt động tình nguyện, học thuật, văn hóa, thể thao. Đăng ký nhanh, điểm danh QR, tích lũy điểm rèn luyện.">
+  <meta name="theme-color" content="#061A4D">
+  <title>Sự kiện Đoàn – Hội DTU</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
 <!-- ── HEADER ─────────────────────────────────────── -->
-<header>
-  <div class="header-inner">
-    <a class="logo" href="#" onclick="showList(); return false;" title="Trang chủ">
-      <div class="logo-icon">🎓</div>
-      <div>
-        <div class="logo-name">Đoàn DTU</div>
-        <div class="logo-sub">Đại học Duy Tân</div>
-      </div>
+<header class="site-header" id="header">
+  <div class="container header-top">
+    <a class="logo-pill" href="#/" title="Trang chủ">
+      <img src="assets/logos/logodoanhoi3.png" alt="Đoàn TNCS Hồ Chí Minh – Đại học Duy Tân – Hội Sinh viên Việt Nam">
+      <span class="divider"></span>
+      <span class="brand-txt"><b>ĐOÀN – HỘI DTU</b><span>Cổng sự kiện sinh viên</span></span>
     </a>
 
-    <div class="search-wrap">
-      <span class="search-icon">🔍</span>
-      <input type="search" id="search-input" placeholder="Tìm kiếm tin tức, sự kiện..." autocomplete="off">
-    </div>
 
-    <a class="login-btn" id="login-btn" href="#" target="_blank" rel="noopener">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M12 12c2.67 0 8 1.34 8 4v2H4v-2c0-2.66 5.33-4 8-4zm0-2a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/>
-      </svg>
-      <span class="login-text">Đăng nhập</span>
+    <a class="btn btn-lime login-btn" id="login-btn" href="#" target="_blank" rel="noopener">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12c2.67 0 8 1.34 8 4v2H4v-2c0-2.66 5.33-4 8-4zm0-2a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+      <span class="txt">Đăng nhập</span>
     </a>
   </div>
 
-  <nav class="category-nav">
-    <div class="category-nav-inner" id="category-nav">
-      <button class="cat-link active" data-type="" onclick="ListPage.setType('', this)">Trang chủ</button>
-      <button class="cat-link" data-type="tinh_nguyen" onclick="ListPage.setType('tinh_nguyen', this)">🤝 Tình nguyện</button>
-      <button class="cat-link" data-type="hoc_thuat" onclick="ListPage.setType('hoc_thuat', this)">📚 Học thuật</button>
-      <button class="cat-link" data-type="van_hoa" onclick="ListPage.setType('van_hoa', this)">🎭 Văn hóa</button>
-      <button class="cat-link" data-type="the_thao" onclick="ListPage.setType('the_thao', this)">⚽ Thể thao</button>
-      <button class="cat-link" data-type="khac" onclick="ListPage.setType('khac', this)">🌟 Khác</button>
-    </div>
-  </nav>
 </header>
 
-<!-- ── LIST PAGE ──────────────────────────────────── -->
-<div class="page" id="list-page">
+<!-- ── HOME / LIST PAGE ───────────────────────────── -->
+<main class="page" id="list-page">
 
-  <!-- Hero: sự kiện nổi bật -->
-  <div id="hero-section"></div>
-
-  <!-- Section header + filters -->
-  <div class="section-bar">
-    <h2 class="section-title" id="section-title">Tin tức &amp; sự kiện mới nhất</h2>
-    <div class="filter-bar">
-      <div class="filter-group" id="status-filters">
-        <button class="pill active" onclick="ListPage.setStatus('', this)">Tất cả</button>
-        <button class="pill"        onclick="ListPage.setStatus('sap_dien_ra', this)">Sắp diễn ra</button>
-        <button class="pill"        onclick="ListPage.setStatus('dang_dien_ra', this)">Đang diễn ra</button>
+  <section class="hero">
+    <div class="grid-bg"></div>
+    <canvas id="neural" aria-hidden="true"></canvas>
+    <div class="container hero-grid">
+      <div>
+        <span class="eyebrow"><span class="pulse"></span>Đoàn TNCS Hồ Chí Minh – Đại học Duy Tân</span>
+        <h1>TUỔI TRẺ DTU –<br><span class="grad-text">KỶ NGUYÊN SỐ</span></h1>
+        <p class="lead">Nơi hội tụ hoạt động tình nguyện, học thuật, văn hóa và thể thao của sinh viên Duy Tân. Đăng ký nhanh, điểm danh QR, tích lũy điểm rèn luyện ngay trên một nền tảng.</p>
+        <div class="hero-ctas">
+          <a class="btn btn-lime" href="#su-kien" data-scroll>Khám phá sự kiện
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <a class="btn btn-ghost" href="#lich" data-scroll>Lịch 30 ngày tới</a>
+        </div>
+        <div class="hero-meta">
+          <div><b id="hm-live">–</b>đang diễn ra</div>
+          <div><b id="hm-soon">–</b>sắp diễn ra</div>
+          <div><b>QR</b>điểm danh tức thì</div>
+        </div>
       </div>
+      <div id="hero-section"><div class="feat skeleton" style="height:420px"></div></div>
+    </div>
+  </section>
+
+  <div class="stats">
+    <div class="container">
+      <div class="stats-card" id="stats"></div>
     </div>
   </div>
 
-  <p class="results-info" id="results-info"></p>
-
-  <div id="events-container">
-    <div class="state-box">
-      <div class="spinner"></div>
-      <p>Đang tải sự kiện...</p>
+  <section class="block" id="su-kien">
+    <div class="container">
+      <div class="sec-head">
+        <div>
+          <span class="kicker" id="section-kicker">Sự kiện</span>
+          <h2 id="section-title">Hoạt động mới nhất</h2>
+          <p>Chọn hoạt động phù hợp, đăng ký trong 30 giây và nhận điểm rèn luyện khi điểm danh.</p>
+        </div>
+        <div class="pills" id="status-filters" role="tablist" aria-label="Lọc theo trạng thái">
+          <button class="pill active" data-status="">Tất cả</button>
+          <button class="pill" data-status="dang_dien_ra">Đang diễn ra</button>
+          <button class="pill" data-status="sap_dien_ra">Sắp diễn ra</button>
+        </div>
+      </div>
+      <p class="results-info" id="results-info"></p>
+      <div class="events-grid" id="events-container">
+        <div class="state-box"><div class="spinner"></div><p>Đang tải sự kiện...</p></div>
+      </div>
+      <div class="pagination" id="pagination"></div>
     </div>
-  </div>
+  </section>
 
-  <div class="pagination" id="pagination"></div>
-</div>
+  <section class="block tl-wrap" id="lich">
+    <div class="container">
+      <div class="sec-head">
+        <div>
+          <span class="kicker">Lịch hoạt động</span>
+          <h2>30 ngày tới</h2>
+          <p>Toàn cảnh các hoạt động sắp diễn ra, nhóm theo tuần để bạn lên kế hoạch.</p>
+        </div>
+      </div>
+      <div class="tl-weeks" id="timeline"></div>
+    </div>
+  </section>
+
+  <section class="block" id="don-vi">
+    <div class="container">
+      <div class="sec-head">
+        <div>
+          <span class="kicker">Đơn vị tổ chức</span>
+          <h2>Liên chi đoàn &amp; CLB</h2>
+          <p>Các đơn vị tích cực tổ chức hoạt động cho sinh viên Duy Tân.</p>
+        </div>
+      </div>
+      <div class="org-grid" id="orgs"></div>
+    </div>
+  </section>
+
+  <section class="block top-wrap" id="vinh-danh">
+    <div class="container">
+      <div class="sec-head">
+        <div>
+          <span class="kicker">Vinh danh</span>
+          <h2>Top sinh viên tích cực</h2>
+          <p>Xếp hạng theo tổng điểm rèn luyện tích lũy từ các hoạt động đã điểm danh.</p>
+        </div>
+        <div class="tabs" id="top-tabs" role="tablist">
+          <button class="tab active" data-ky="month" id="tab-month">Tháng này</button>
+          <button class="tab" data-ky="year" id="tab-year">Năm nay</button>
+        </div>
+      </div>
+      <div class="top-grid">
+        <div class="podium" id="podium"></div>
+        <ol class="rank-list" id="ranks"></ol>
+      </div>
+      <p class="note">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        Tên được rút gọn để bảo vệ thông tin cá nhân. Không hiển thị MSSV.
+      </p>
+    </div>
+  </section>
+</main>
 
 <!-- ── DETAIL PAGE ────────────────────────────────── -->
-<div class="page page-hidden" id="detail-page">
-  <button class="back-btn" onclick="showList()">← Quay lại danh sách</button>
-
-  <div class="detail-layout">
-    <div id="detail-content"></div>
-    <div class="sidebar" id="sidebar"></div>
+<main class="page page-hidden" id="detail-page">
+  <section class="d-hero">
+    <div class="grid-bg"></div>
+    <div class="container on-dark" id="detail-hero"></div>
+  </section>
+  <div class="container d-layout">
+    <article class="d-main" id="detail-content"></article>
+    <aside class="d-side" id="sidebar"></aside>
   </div>
-</div>
+  <div class="mobile-cta" id="mobile-cta"></div>
+</main>
 
 <!-- ── FOOTER ─────────────────────────────────────── -->
 <footer>
-  <div class="footer-inner">
-    <div class="footer-brand">
-      <span class="footer-logo">🎓</span>
+  <div class="container">
+    <div class="foot-grid">
       <div>
-        <div class="footer-name">Đoàn Thanh niên Đại học Duy Tân</div>
-        <div class="footer-sub">Cổng thông tin sự kiện chính thức</div>
+        <div class="foot-logo"><img src="assets/logos/logodoanhoi3.png" alt="Logo Đoàn – ĐH Duy Tân – Hội Sinh viên"></div>
+        <p style="font-size:14px;max-width:340px">Cổng thông tin sự kiện chính thức của Đoàn Thanh niên – Hội Sinh viên Đại học Duy Tân.</p>
+      </div>
+      <div>
+        <h5>Liên hệ</h5>
+        <ul>
+          <li><span class="ph-line">[Địa chỉ]</span></li>
+          <li><span class="ph-line">[Email liên hệ]</span></li>
+          <li><span class="ph-line">[Số điện thoại]</span></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Danh mục</h5>
+        <ul>
+          <li><a href="#su-kien" data-scroll>Sự kiện</a></li>
+          <li><a href="#lich" data-scroll>Lịch hoạt động</a></li>
+          <li><a href="#don-vi" data-scroll>Đơn vị tổ chức</a></li>
+          <li><a href="#vinh-danh" data-scroll>Vinh danh</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Kết nối</h5>
+        <ul>
+          <li><span class="ph-line">[Fanpage]</span></li>
+          <li><span class="ph-line">[Website Đoàn]</span></li>
+          <li><a href="#" id="footer-login" target="_blank" rel="noopener">Đăng nhập hệ thống</a></li>
+        </ul>
       </div>
     </div>
-    <div class="footer-links">
-      <a href="#" onclick="showList(); return false;">Trang chủ</a>
-      <a href="#" id="footer-login">Đăng nhập hệ thống</a>
-    </div>
+    <div class="copy"><span>© 2026 Đoàn Thanh niên – Hội Sinh viên Đại học Duy Tân</span><span>Đà Nẵng · Việt Nam</span></div>
   </div>
-  <div class="footer-copy">© 2026 Đoàn Thanh niên Đại học Duy Tân · Đà Nẵng</div>
 </footer>
 
 <!-- ── TOAST ──────────────────────────────────────── -->
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- ── REGISTER MODAL ─────────────────────────────── -->
 <div class="modal-overlay" id="register-modal" hidden onclick="if(event.target===this) RegisterModal.close()">
@@ -117,21 +201,13 @@
 <!-- ── SCRIPTS ────────────────────────────────────── -->
 <script src="js/config.js"></script>
 <script src="js/utils.js"></script>
+<script src="js/vendor/qrcode-generator.js"></script>
+<script src="js/ticket.js"></script>
 <script src="js/modal.js"></script>
+<script src="js/neural-bg.js"></script>
+<script src="js/home-sections.js"></script>
 <script src="js/list.js"></script>
 <script src="js/detail.js"></script>
-<script>
-  const _loginUrl = (window.APP_CONFIG && window.APP_CONFIG.doanUiUrl) || 'http://localhost:5173';
-  document.getElementById('login-btn').href    = _loginUrl;
-  document.getElementById('footer-login').href = _loginUrl;
-
-  function showList() {
-    document.getElementById('list-page').classList.remove('page-hidden');
-    document.getElementById('detail-page').classList.add('page-hidden');
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  }
-
-  ListPage.init();
-</script>
+<script src="js/app.js"></script>
 </body>
 </html>
